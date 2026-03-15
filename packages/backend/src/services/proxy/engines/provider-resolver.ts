@@ -4,7 +4,7 @@
  */
 
 import type { MessageCreateParamsBase } from '@anthropic-ai/sdk/resources/messages'
-import type { ProviderResolution } from './types'
+import type { ProviderResolution, RequestLogContext } from './types'
 import { RouteConfigRepository, ProviderRepository, RequestLogRepository } from '../../../repositories'
 import { ModelRouterService } from './model-router'
 import { KeyPoolManager } from '../../key-pool'
@@ -27,9 +27,12 @@ export class ProviderResolver {
   }
 
   /**
-   * 解析请求，返回所有必要的 Provider 相关资源
+   * 解析请求，返回所有必要的 Provider 相关资源和日志上下文
    */
-  async resolve(request: MessageCreateParamsBase): Promise<ProviderResolution> {
+  async resolve(request: MessageCreateParamsBase): Promise<{
+    resolution: ProviderResolution
+    logContext: RequestLogContext
+  }> {
     // 1. 加载路由配置
     const routeConfig = await this.routeConfigRepo.getActiveRouteConfig()
     if (!routeConfig) {
@@ -58,31 +61,26 @@ export class ProviderResolver {
     // 5. 获取转换器（作为供应商配置的一部分）
     const transformer = transformerRegistry.get(provider.transformer || '')
 
-    // 6. 记录请求日志
-    const log: RequestLog = {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
+    // 6. 准备日志上下文（稍后由调用方记录实际结果）
+    const logContext: RequestLogContext = {
       requestedModel: request.model || 'unknown',
       selectedProviderId: provider.id,
       selectedProviderName: provider.name,
       selectedModel: selection.target.model,
       routeReason: selection.reason,
       routeRule: selection.rule,
-      status: 'success', // 默认成功，实际状态由调用方更新
-      duration: 0 // 由调用方更新
+      startTime: Date.now()
     }
 
-    // 异步记录日志（不阻塞请求）
-    this.requestLogRepo.addLog(log).catch(err => {
-      console.error('Failed to record request log:', err)
-    })
-
     return {
-      provider,
-      selectedModel: selection.target.model,
-      apiKey,
-      routeConfig,
-      transformer
+      resolution: {
+        provider,
+        selectedModel: selection.target.model,
+        apiKey,
+        routeConfig,
+        transformer
+      },
+      logContext
     }
   }
 

@@ -75,3 +75,16 @@ export interface ProviderResolution {
   routeConfig: RouteConfig
   transformer: Transformer
 }
+
+/**
+ * 请求日志上下文 - 用于记录完整的请求日志
+ */
+export interface RequestLogContext {
+  requestedModel: string
+  selectedProviderId: string
+  selectedProviderName: string
+  selectedModel: string
+  routeReason: string
+  routeRule: 'default' | 'longContext' | 'background' | 'think' | 'webSearch'
+  startTime: number
+}
