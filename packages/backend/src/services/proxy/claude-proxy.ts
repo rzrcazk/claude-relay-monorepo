@@ -64,33 +64,31 @@ export class ClaudeProxyService {
         throw new ValidationError(`Unknown configuration type: ${selectedConfig.type}`)
       }
 
-      // 记录使用统计和请求日志（非流式请求）
+      // 记录使用统计和请求日志
       const latency = Date.now() - startTime
-      if (!claudeRequest.stream) {
-        await this.usageStatsService.recordRequest(
-          providerId,
-          model,
-          0, // inputTokens - 需要从请求中估算
-          0, // outputTokens - 需要从响应中获取
-          latency,
-          false
-        )
+      await this.usageStatsService.recordRequest(
+        providerId,
+        model,
+        0, // inputTokens - 需要从请求中估算
+        0, // outputTokens - 需要从响应中获取
+        latency,
+        false
+      )
 
-        // 记录请求日志
-        const log: RequestLog = {
-          id: crypto.randomUUID(),
-          timestamp: new Date().toISOString(),
-          requestedModel: model,
-          selectedProviderId: providerId,
-          selectedProviderName: providerName,
-          selectedModel: selectedModel,
-          routeReason: routeReason,
-          routeRule: routeRule,
-          status: 'success',
-          duration: latency
-        }
-        await this.requestLogRepo.addLog(log)
+      // 记录请求日志（流式和非流式均记录）
+      const log: RequestLog = {
+        id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        requestedModel: model,
+        selectedProviderId: providerId,
+        selectedProviderName: providerName,
+        selectedModel: selectedModel,
+        routeReason: routeReason,
+        routeRule: routeRule,
+        status: 'success',
+        duration: latency
       }
+      await this.requestLogRepo.addLog(log)
 
       return response
     } catch (error) {
