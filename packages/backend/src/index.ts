@@ -116,8 +116,20 @@ app.notFound((c) => {
 export default {
   fetch: app.fetch,
   
-  // 定时任务 - Claude 账号 Token 自动刷新（每6小时执行一次）
+  // 定时任务 - Claude 账号 Token 自动刷新（每小时检查，间隔 4–8 小时执行）
   async scheduled(controller: any, env: Bindings, ctx: any) {
+    // Hourly UTC tick. Reproduce this Worker's independent 4–8 hour schedule across isolates.
+    {
+      const tick = Math.floor(controller.scheduledTime / 3600000);
+      let due = 499350, state = 1391310423;
+      do {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        due += 4 + ((state >>> 0) % 5);
+      } while (due < tick);
+      if (tick !== due || controller.cron !== "0 * * * *") return;
+    }
     console.log('定时任务开始执行 - Claude 账号 Token 自动刷新')
     
     try {
