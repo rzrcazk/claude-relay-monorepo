@@ -75,6 +75,7 @@ jobs:
           enabled = true
           EOF
           
+          python3 .github/check-schedule.py
           echo "Generated wrangler.toml content:"
           cat deploy/wrangler.toml
           
